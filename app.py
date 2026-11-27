@@ -27,9 +27,11 @@ def crear_handler(db_path=None):
                 self.send_error(404, "Archivo no encontrado")
                 return
             mime, _ = mimetypes.guess_type(str(file_path))
+            mime = mime or "application/octet-stream"
+            content_type = f"{mime}; charset=utf-8" if mime.startswith(("text/", "application/javascript", "application/json")) else mime
             data = file_path.read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
