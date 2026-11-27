@@ -5,7 +5,20 @@ class CursosService:
         self.repo = repo
 
     def listar_cursos(self):
-        return self.repo.listar_cursos()
+        cursos = self.repo.listar_cursos()
+        evaluaciones = self.repo.listar_evaluaciones_curso()
+        evals_por_curso = {}
+        for ev in evaluaciones:
+            evals_por_curso.setdefault(ev["curso_id"], []).append({
+                "id": ev["id"],
+                "curso_id": ev["curso_id"],
+                "nombre": ev["nombre"],
+                "porcentaje": float(ev["porcentaje"]),
+                "orden": ev["orden"],
+            })
+        for c in cursos:
+            c["evaluaciones"] = evals_por_curso.get(c["id"], [])
+        return cursos
 
     def crear_curso(self, codigo, nombre, docente_id, horario, creditos, cupo_maximo, color="#0891B2"):
         if not codigo or not nombre or not horario:
