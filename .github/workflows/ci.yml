@@ -1,0 +1,60 @@
+name: CI/CD - Campus SGA (MySQL + Pruebas Automáticas)
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-and-test:
+    name: Compilación, MySQL 8.0 y Pruebas Automáticas
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: yes
+          MYSQL_DATABASE: campus_sga
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+
+    steps:
+      - name: 1. Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 3. Instalar dependencias (PyMySQL)
+        run: |
+          pip install -r requirements.txt
+
+      - name: 4. Verificación de sintaxis (Compilación bytecode)
+        run: |
+          python -m compileall src tests app.py
+
+      - name: 5. Ejecutar pruebas unitarias y de integración
+        env:
+          DB_ENGINE: mysql
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: ""
+          MYSQL_DATABASE: campus_sga
+        run: |
+          python -m unittest discover -s tests -v
+
+  deploy-staging:
+    name: Despliegue Simulado (Staging / Producción)
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Empaquetar artefacto de despliegue
+        run: |
+          echo "Desplegando versión estable de Campus SGA en entorno productivo..."
