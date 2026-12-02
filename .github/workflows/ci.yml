@@ -15,11 +15,15 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: yes
+          MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: campus_sga
         ports:
           - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
 
     steps:
       - name: 1. Checkout del repositorio
@@ -29,14 +33,16 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
 
       - name: 3. Instalar dependencias (PyMySQL)
         run: |
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: 4. Verificación de sintaxis (Compilación bytecode)
         run: |
-          python -m compileall src tests app.py
+          python -m compileall -q src tests app.py
 
       - name: 5. Ejecutar pruebas unitarias y de integración
         env:
@@ -44,7 +50,7 @@ jobs:
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: 3306
           MYSQL_USER: root
-          MYSQL_PASSWORD: ""
+          MYSQL_PASSWORD: root
           MYSQL_DATABASE: campus_sga
         run: |
           python -m unittest discover -s tests -v
